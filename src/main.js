@@ -11,9 +11,12 @@ import "./style.css";
 import { startFlames } from "./flame.js";
 import { mountRecord } from "./record.js";
 import { mountChecker } from "./checker.js";
+import { createModelLayer } from "./model.js";
 
 const canvas = document.getElementById("flames");
-if (canvas) startFlames(canvas);
+const stage = document.getElementById("stage");
+const model = stage ? createModelLayer(stage, { url: "./models/ronin.glb" }) : null;
+if (canvas) startFlames(canvas, model);
 
 mountRecord(document.getElementById("record-root"));
 mountChecker(document.getElementById("checker-root"));

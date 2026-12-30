@@ -92,15 +92,17 @@ function isPhone() {
   return window.matchMedia("(max-width: 720px), (pointer: coarse)").matches;
 }
 
-export function startFlames(canvas) {
+// layer (optional): { scene, camera, visible, update(now, reduced), resize(w, h), invalidate } drawn over the flames
+// in the same renderer and the same loop.
+export function startFlames(canvas, layer = null) {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: false,
+    antialias: Boolean(layer),
     alpha: false,
     powerPreference: "low-power",
     stencil: false,
-    depth: false,
+    depth: Boolean(layer),
   });
 
   const scene = new THREE.Scene();
@@ -140,6 +142,7 @@ export function startFlames(canvas) {
     const h = window.innerHeight;
     renderer.setSize(w, h, false);
     uniforms.uRes.value.set(w, h);
+    layer?.resize(w, h);
     draw(performance.now());
   }
 
@@ -157,6 +160,15 @@ export function startFlames(canvas) {
       uniforms.uTime.value = (now - start) / 1000;
     }
     renderer.render(scene, camera);
+    if (layer) {
+      layer.update(now, motion === 0);
+      if (layer.visible) {
+        renderer.autoClear = false;
+        renderer.clearDepth();
+        renderer.render(layer.scene, layer.camera);
+        renderer.autoClear = true;
+      }
+    }
   }
 
   function loop(now) {
@@ -180,6 +192,11 @@ export function startFlames(canvas) {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
   }
+
+  // Redraw one frame on demand when the loop is not running (reduced motion).
+  if (layer) layer.invalidate = () => {
+    if (!running && !document.hidden) draw(performance.now());
+  };
 
   resize();
   play();

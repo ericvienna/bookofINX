@@ -746,3 +746,53 @@ blockquote cite,
     width: min(100% - 1.15rem, var(--measure));
   }
 }
+
+/* Model stage: a tall scroll track. The figure is drawn on the fixed canvas and turns with the scroll. */
+.stage {
+  position: relative;
+  z-index: 1;
+  height: 240vh;
+  height: 240svh;
+  pointer-events: none;
+}
+
+.stage-caption {
+  position: sticky;
+  top: var(--chrome-h);
+  height: calc(100vh - var(--chrome-h));
+  height: calc(100svh - var(--chrome-h));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0 1rem 2.2rem;
+  text-align: center;
+  text-shadow: 0 0 18px #070608, 0 0 6px #070608;
+}
+
+.stage-caption p {
+  margin: 0;
+}
+
+.stage-kicker {
+  font-family: var(--pica);
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.stage-name {
+  font-family: var(--blackletter);
+  font-size: clamp(3rem, 13vw, 5.5rem);
+  line-height: 1;
+  color: var(--ink);
+}
+
+.stage-cue {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--ink-dim);
+}
