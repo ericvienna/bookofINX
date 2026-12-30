@@ -112,16 +112,25 @@ Setup:
 - Orthographic camera and a full-screen `PlaneGeometry(2, 2)`
 - Custom `ShaderMaterial` with a vertex shader that passes `vUv` and a fragment shader that draws the fire
 
-Fragment shader, in order:
+Updated 2026-12-30 at the owner's request (slower, curling smoke; detailed embers; a 3D model stage).
 
-1. Aspect-correct UVs.
-2. Domain-warp with fbm, then three noise layers: base `n`, finer `n2`, faster `tongues`.
-3. Rise from the bottom: `pow(1.0 - uv.y, 0.72)`.
-4. Mix the layers `0.48 / 0.28 / 0.24`, scale by rise, then `smoothstep(0.18, 0.78)`.
-5. Color ramp: black → violet → green → pale green tips.
-6. Sparse pink/violet embers on a moving grid. Grid is 64 on narrow screens, 96 when `uRes.x >= 700`.
-7. Darken the center so the text column stays readable: edge mix from `0.34` to `1.05`.
-8. Soft vignette.
+Smoke fragment shader, in order:
+
+1. Aspect-correct UVs. Time is scaled by `0.4` for a slow drift.
+2. Gradient noise (quintic fade), not value noise. Two-stage domain warp `q` then `r` at 3 octaves each.
+3. `body` (broad plume) and `fine` (folded into ridged `wisps`) at `uOctaves`.
+4. Rise from the bottom: `pow(1.0 - uv.y, 0.72)`, then `smoothstep(0.2, 0.8)`.
+5. Color ramp: black → violet → green → pale green tips, then light and shadow from the warp field.
+6. Darken the center so the text column stays readable: edge mix from `0.34` to `1.05`.
+7. Soft vignette.
+
+Embers are a `THREE.Points` object in the same scene (additive, 150 on phones, 300 otherwise). Position, size,
+twinkle and fade are computed in the vertex shader from a per-point seed and `uTime`. Small sharp points read as
+far, large soft ones as near. About 30% are green, the rest pink to violet.
+
+Model stage: `src/model.js` loads `public/models/ronin.glb` and draws it over the flames in the same renderer and
+the same loop. Scroll position across `#stage` sets the turn. With a model layer the renderer uses antialias and
+a depth buffer.
 
 Uniforms:
 
@@ -129,17 +138,17 @@ Uniforms:
 - `uRes` — canvas size in CSS pixels
 - `uMotion` — `1` normally, `0` when reduced motion is on
 - `uOctaves` — fbm octave count
+- `uDpr` — renderer pixel ratio, for ember size
 
 Tuning knobs, if the owner asks for a look change:
 
-- Flame speed: the `t *` multipliers (`0.22`, `0.55`, `0.33`, `0.85`)
-- Tongue scale: `p.x * 7.5`, `p.y * 3.4`
-- Brightness: the green mix amounts `0.62` and the tip mix `0.55`
+- Smoke speed: the `0.4` time scale, then the per-layer `t *` multipliers
+- Curl strength: the `2.6 * q`, `2.0 * r` and `3.2 * r` warp amounts
+- Brightness: the green mix amount `0.6` and the tip mix `0.5`
 - Center darkness: the edge mix `0.34`
-- Ember density: the `0.978` hash threshold
-- Ember color: `mix(pink, violet, hue)`
+- Ember count, speed and size: `emberCount`, `speed` and `gl_PointSize` in `EMBER_VERT`
 
-Do not add post-processing, extra meshes, or a second animation loop.
+Do not add post-processing or a second animation loop.
 
 ### Reduced motion and mobile performance
 
