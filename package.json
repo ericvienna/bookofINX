@@ -1,0 +1,22 @@
+{
+  "name": "book-of-inx",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Book of INX — a holder-run scrolling book for the Ascended. Not affiliated with Quirkies.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/cormorant-garamond": "6.0.1",
+    "@fontsource/im-fell-dw-pica": "6.0.0",
+    "@fontsource/im-fell-english": "6.0.0",
+    "@fontsource/unifrakturmaguntia": "6.0.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  }
+}

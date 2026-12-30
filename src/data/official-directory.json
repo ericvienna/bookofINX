@@ -1,0 +1,46 @@
+{
+  "note": "Built only from section 1 of the Q2 threat-watch draft. Official directory, not a threat list.",
+  "xAccounts": [
+    { "handle": "quirkiesnft", "label": "@quirkiesnft", "source": "Linked from quirkies.io; Q2 official directory" },
+    { "handle": "realpapii", "label": "@RealPapii", "source": "Linked from quirkies.io; Q2 official directory" },
+    { "handle": "quirkies", "label": "@quirkies", "source": "Quirk Life Labs; Q2 official directory" },
+    { "handle": "pepesigns", "label": "@PEPESIGNS", "source": "Q2 official directory" },
+    { "handle": "bullduck", "label": "@BullDuck", "source": "Q2 official directory" },
+    { "handle": "finch_o_n_e", "label": "@Finch_O_N_E", "source": "Q2 official directory" },
+    { "handle": "thequirklife", "label": "@TheQuirkLife", "source": "Linked from quirkies.io; Q2 official directory" },
+    { "handle": "quirkidsstudio", "label": "@QuirKidsStudio", "source": "Mentioned in @quirkiesnft bio; Q2 official directory" },
+    { "handle": "syntribosstable", "label": "@SyntribosStable", "source": "Former founder, listed in the Q2 official directory" }
+  ],
+  "hosts": [
+    { "host": "quirkies.io", "source": "Main site, linked as quirkies.io" },
+    { "host": "inx.quirkies.io", "source": "Official INX subdomain" },
+    { "host": "connect.quirkies.io", "source": "Quirk Connect" },
+    { "host": "qrcredemption.quirkies.io", "source": "Official recognition-card claim page" },
+    { "host": "thequirklife.com", "source": "Linked from quirkies.io" },
+    { "host": "quirkiesstreetwear.com", "source": "Q2 official directory" },
+    { "host": "quirkncodonuts.com", "source": "Q2 official directory" }
+  ],
+  "urls": [
+    { "host": "quirkies.io", "path": "/listings", "source": "quirkies.io/listings, Q2 official directory" },
+    { "host": "discord.gg", "path": "/quirkies", "source": "discord.gg/quirkies" },
+    { "host": "discord.com", "path": "/invite/quirkies", "source": "discord.gg/quirkies" },
+    { "host": "t.me", "path": "/quirkalerts", "source": "t.me/quirkalerts" },
+    { "host": "opensea.io", "path": "/collection/quirkiesoriginals", "source": "OpenSea Quirkies collection" },
+    { "host": "opensea.io", "path": "/collection/quirklings", "source": "OpenSea Quirklings collection" },
+    { "host": "opensea.io", "path": "/collection/inxoriginals", "source": "OpenSea INX collection" },
+    { "host": "opensea.io", "path": "/collection/quirkids", "source": "OpenSea QuirKids collection" },
+    { "host": "youtube.com", "path": "/@quirklifestudios", "source": "Linked from quirkies.io" },
+    { "host": "youtube.com", "path": "/@quirkidsstudio", "source": "Linked from quirkies.io" },
+    { "host": "tiktok.com", "path": "/@quirkidsstudio", "source": "Q2 official directory" },
+    { "host": "instagram.com", "path": "/quirklife", "source": "Q2 official directory" },
+    { "host": "instagram.com", "path": "/quirkidsstudio", "source": "Q2 official directory" },
+    { "host": "x.com", "path": "/quirkiesnft", "source": "Linked from quirkies.io" },
+    { "host": "x.com", "path": "/realpapii", "source": "Linked from quirkies.io" }
+  ],
+  "contracts": [
+    { "address": "0xd4b7d9bb20fa20ddada9ecef8a7355ca983cccb1", "label": "Quirkies", "source": "quirkies.io page source and OpenSea quirkiesoriginals" },
+    { "address": "0x8f1b132e9fd2b9a2b210baa186bf1ae650adf7ac", "label": "Quirklings", "source": "quirkies.io page source and OpenSea quirklings" },
+    { "address": "0x1dafd82031eff6863adf3a25907310faee72ca5f", "label": "INX", "source": "quirkies.io page source and OpenSea inxoriginals" },
+    { "address": "0x4a016b6ce94d5b8de0e3b7939c969f1362f67770", "label": "QuirKids (Base)", "source": "OpenSea quirkids page, linked from quirkies.io" }
+  ]
+}

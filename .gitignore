@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+*.local
+.env
+.env.*
+src/data/suspected.local.json
+sources/suspected-watch.json
+worklog.md
+q2-threat-watch.md
+uploads/

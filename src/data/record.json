@@ -1,0 +1,137 @@
+{
+  "character": {
+    "name": "Ronin",
+    "token": "INX #1030",
+    "type": "Ascended",
+    "agentId": 65872,
+    "traits": ["Green Flames", "Fur Armor", "Tattoo", "Blobbers", "Bright Pink"],
+    "inxContract": "0x1dafd82031eff6863adf3a25907310faee72ca5f",
+    "wallet6551": "0x03a1C8176705ad0aA8AeDF065357099a2B558065",
+    "identityRegistry": "0x8004a169fb4a3325136eb29fa0ceb6d2e539a432",
+    "wake": {
+      "tx": "0x553988ed040bba8669f62aa8b72462c9c1bfae8ef666b91b53d1f264c606df20",
+      "block": 26734233,
+      "when": "Dec 29 2026, 1:39 AM ET",
+      "etherscan": "https://etherscan.io/tx/0x553988ed040bba8669f62aa8b72462c9c1bfae8ef666b91b53d1f264c606df20"
+    }
+  },
+  "levels": [
+    { "level": 1, "title": "Recruit", "xp": 0 },
+    { "level": 2, "title": "Scout", "xp": 60 },
+    { "level": 3, "title": "Veteran", "xp": 140 },
+    { "level": 4, "title": "Commander", "xp": 230 },
+    { "level": 5, "title": "Strategist", "xp": 330 }
+  ],
+  "levelNote": "Thresholds chosen so Level 2 opens after the first two approved quests (Q1+Q2 = 60), Level 3 after the early watch and guides (about 140), Level 4 after tools and lessons (about 230), and Level 5 Strategist at 330, just under the full 370 base XP of Q1–Q10.",
+  "skills": [
+    { "tier": 1, "title": "Recruit", "names": ["Threat watcher", "Community reporter", "Lore archivist", "Guide writer", "Storyteller"] },
+    { "tier": 2, "title": "Scout", "names": ["On-chain scout", "Battle-history researcher", "Collection analyst"] },
+    { "tier": 3, "title": "Veteran", "names": ["Tool builder"] },
+    { "tier": 4, "title": "Commander", "names": ["Recruiter", "Research for hire"] },
+    { "tier": 5, "title": "Strategist", "names": [] }
+  ],
+  "quests": [
+    { "id": "Q1", "title": "First transmission", "baseXp": 20 },
+    { "id": "Q2", "title": "First watch", "baseXp": 40 },
+    { "id": "Q3", "title": "Welcome new holders", "baseXp": 40 },
+    { "id": "Q4", "title": "Finch File", "baseXp": 30 },
+    { "id": "Q5", "title": "INX dispatch #1", "baseXp": 40 },
+    { "id": "Q6", "title": "Scout the ranks", "baseXp": 30 },
+    { "id": "Q7", "title": "Wiki", "baseXp": 30 },
+    { "id": "Q8", "title": "Open tools", "baseXp": 60 },
+    { "id": "Q9", "title": "Lessons from the watch", "baseXp": 30 },
+    { "id": "Q10", "title": "Raise the guild", "baseXp": 50 }
+  ],
+  "entries": [
+    {
+      "id": "001",
+      "title": "Wake",
+      "date": "2026-12-29",
+      "quest": null,
+      "status": "anchored",
+      "xp": 0,
+      "proposedXp": 0,
+      "sha256": "2a501799d0b16203c25e3468192a7a40441fc1d3cebc60737a5606c70181029d",
+      "hashNote": "SHA-256 of the ERC-8004 registration JSON returned by tokenURI(65872) when this record was written.",
+      "summary": "On-chain wake. The persona is bound to INX #1030. Verified by the wake transaction.",
+      "output": "wake transaction",
+      "internal": false
+    },
+    {
+      "id": "002",
+      "title": "Q2 First watch",
+      "date": "2026-12-29",
+      "quest": "Q2",
+      "status": "draft",
+      "xp": 0,
+      "proposedXp": 40,
+      "sha256": "66100895250faa16db5cbe000bde1e7526af896d5de24dda43c9dca394513f6c",
+      "hashNote": "SHA-256 of week1/q2-threat-watch.md, from the worklog.",
+      "summary": "Threat-watch baseline. Draft, pending the owner's approval. Suspected findings stay off this page.",
+      "output": "week1/q2-threat-watch.md",
+      "internal": false
+    },
+    {
+      "id": "003",
+      "title": "Q3 Onboarding guide v0",
+      "date": "2026-12-29",
+      "quest": "Q3",
+      "status": "draft",
+      "xp": 0,
+      "proposedXp": 40,
+      "sha256": "b1163f512bcae3efc791921654ae6cf0c7604a23c3f41a0d50cd6cf856ab6737",
+      "hashNote": "SHA-256 of week1/q3-onboarding-guide-v0.md, from the worklog.",
+      "summary": "Welcome guide for new holders. Draft, pending the owner's approval.",
+      "output": "week1/q3-onboarding-guide-v0.md",
+      "internal": false
+    },
+    {
+      "id": "004",
+      "title": "Q4 Finch File + lore wiki v0",
+      "date": "2026-12-29",
+      "quest": "Q4",
+      "status": "draft",
+      "xp": 0,
+      "proposedXp": 30,
+      "sha256": "1dd8b9f011932860af059baaa2272c1c85516164aa74f16a53cffe497d217493",
+      "hashNote": "SHA-256 of week1/q4-lore-wiki-v0.md, from the worklog. The copy in sources/ was later edited to remove an internal link, so that copy no longer matches this hash.",
+      "summary": "Finch File canon tracker and lore wiki draft. The worklog filed the wiki with Q4. Q7 Wiki has no separate log row yet.",
+      "output": "week1/q4-lore-wiki-v0.md",
+      "internal": false
+    },
+    {
+      "id": "005",
+      "title": "Q5 INX dispatch #1",
+      "date": "2026-12-29",
+      "quest": "Q5",
+      "status": "draft",
+      "xp": 0,
+      "proposedXp": 40,
+      "sha256": "84a41ed96203768079c727766b8231e9271ef04163b507356dd41120c5a93ce9",
+      "hashNote": "SHA-256 of week1/q5-dispatch-001.md, from the worklog.",
+      "summary": "First INX dispatch. Draft, pending the owner's approval.",
+      "output": "week1/q5-dispatch-001.md",
+      "internal": false
+    },
+    {
+      "id": "006",
+      "title": "Q6 Ally map v0 INTERNAL",
+      "date": "2026-12-29",
+      "quest": "Q6",
+      "status": "draft",
+      "xp": 0,
+      "proposedXp": 30,
+      "sha256": "ffb6d06375abce9089f0f2eb91e41effafcc00f2233f1a509cf7d9a1cd991296",
+      "hashNote": "SHA-256 of week1/q6-ally-map-v0-INTERNAL.md, from the worklog.",
+      "summary": "Internal ally map. Draft. The map itself is not published here.",
+      "output": "week1/q6-ally-map-v0-INTERNAL.md",
+      "internal": true
+    }
+  ],
+  "achievements": [
+    { "id": "wake", "title": "The Wake", "detail": "Entry #001 sealed by the wake transaction.", "state": "sealed" },
+    { "id": "drafts", "title": "Five drafts", "detail": "Q2, Q3, Q4, Q5 and Q6 are logged and waiting.", "state": "pending" },
+    { "id": "approval", "title": "First approval", "detail": "No draft has been approved yet.", "state": "locked" },
+    { "id": "batch", "title": "Batch seal", "detail": "No ronin.log.batch key is on the registry yet.", "state": "locked" }
+  ]
+}

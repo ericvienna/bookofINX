@@ -1,0 +1,5 @@
+{
+  "note": "Placeholder only. Copy this file to src/data/suspected.local.json and fill it locally. Never commit the local file.",
+  "handles": ["example_lookalike_handle"],
+  "hosts": ["example-lookalike.invalid"]
+}
