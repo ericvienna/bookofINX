@@ -12,6 +12,7 @@ import { startFlames } from "./flame.js";
 import { mountRecord } from "./record.js";
 import { mountChecker } from "./checker.js";
 import { createModelLayer } from "./model.js";
+import { mountWork } from "./work.js";
 
 const canvas = document.getElementById("flames");
 const stage = document.getElementById("stage");
@@ -22,6 +23,7 @@ document.getElementById("stage-replay")?.addEventListener("click", () => {
   model?.replay();
 });
 
+mountWork(document.getElementById("work-rows"));
 mountRecord(document.getElementById("record-root"));
 mountChecker(document.getElementById("checker-root"));
 
@@ -65,7 +67,7 @@ function currentChapter() {
   const mark = window.scrollY + 120;
   let active = chapters[0];
   for (const chapter of chapters) {
-    if (chapter.offsetTop <= mark) active = chapter;
+    if (chapter.getBoundingClientRect().top + window.scrollY <= mark) active = chapter;
   }
   return active;
 }
