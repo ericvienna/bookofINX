@@ -165,16 +165,13 @@ export function createReveal({ height, radius }) {
 
   // Hide a figure material above the burn line, with a hot green edge where it is being uncovered.
   function apply(mesh) {
-    mesh.geometry.computeBoundingBox();
-    dissolve.uLow.value = mesh.geometry.boundingBox.min.y;
-    dissolve.uHigh.value = mesh.geometry.boundingBox.max.y;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const material of materials) {
       material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, dissolve);
         shader.vertexShader = shader.vertexShader
           .replace("#include <common>", "#include <common>\nvarying vec3 vInxP;")
-          .replace("#include <begin_vertex>", "#include <begin_vertex>\nvInxP = position;");
+          .replace("#include <project_vertex>", "#include <project_vertex>\nvInxP = (modelMatrix * vec4(transformed, 1.0)).xyz;");
         shader.fragmentShader = shader.fragmentShader
           .replace("#include <common>", `#include <common>\nvarying vec3 vInxP; uniform float uReveal, uLow, uHigh; ${NOISE}`)
           .replace(
@@ -209,5 +206,12 @@ export function createReveal({ height, radius }) {
     return s;
   }
 
-  return { group, stars, apply, set, setPixelScale: (px) => (sparkle.uniforms.uPx.value = px) };
+  // The burn line is measured in world space across the whole figure, so every part of a
+  // multi-mesh model (eye inlays, armour, a rig) is uncovered at the right height.
+  function setBounds(low, high) {
+    dissolve.uLow.value = low;
+    dissolve.uHigh.value = high;
+  }
+
+  return { group, stars, apply, set, setBounds, setPixelScale: (px) => (sparkle.uniforms.uPx.value = px) };
 }

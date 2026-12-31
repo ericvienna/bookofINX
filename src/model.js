@@ -57,18 +57,54 @@ export function inlineImages(parser) {
   return { name: "INX_inline_images" };
 }
 
+// Smoke in front of the figure: a screen-filling veil drawn last, so wisps cross his feet and
+// the edges of the frame. Dark and thin, it deepens the scene without hiding him.
+function frontSmoke() {
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    uniforms: { uTime: { value: 0 }, uAmount: { value: 1 }, uAspect: { value: 1 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+    fragmentShader: `varying vec2 vUv; uniform float uTime, uAmount, uAspect;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+        return mix(mix(hash(i), hash(i+vec2(1.,0.)), f.x), mix(hash(i+vec2(0.,1.)), hash(i+vec2(1.,1.)), f.x), f.y); }
+      float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++){ v += a * noise(p); p = p * 2.03 + 11.7; a *= .5; } return v; }
+      void main(){
+        vec2 p = vec2(vUv.x * uAspect, vUv.y);
+        float t = uTime * .035;
+        vec2 warp = vec2(fbm(p * 1.4 + vec2(0., -t)), fbm(p * 1.4 + vec2(5.2, -t * 1.3)));
+        float body = fbm(p * 2.1 + warp * 1.6 + vec2(t * .6, -t * 1.8));
+        float wisps = smoothstep(.34, .74, body);
+        // thick along the floor and the corners, thin where the face is
+        float floorBand = smoothstep(.62, .02, vUv.y);
+        float corners = smoothstep(.25, .95, length((vUv - vec2(.5, .55)) * vec2(1.15, 1.)));
+        float face = 1. - .75 * smoothstep(.34, .0, length((vUv - vec2(.5, .62)) * vec2(uAspect * .9, 1.)));
+        float density = wisps * (floorBand * 1.15 + corners * .8) * face * uAmount;
+        vec3 color = mix(vec3(.012, .02, .016), vec3(.07, .34, .17), body * body * floorBand);
+        gl_FragColor = vec4(color, clamp(density, 0., .9));
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 999;
+  return mesh;
+}
+
 export function createModelLayer(stage, { url, yaw = 0, dock = null, work = null, onProgress = null, onSettled = null }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 50);
   camera.position.set(0, 0, DISTANCE);
 
   // Green Flames from below, violet and pink embers behind, one warm key so the face reads.
-  scene.add(new THREE.HemisphereLight(0xfff4ea, 0x16301f, 1.3));
+  // Low key: most of the figure falls into shadow and the coloured rims carve him out.
+  scene.add(new THREE.HemisphereLight(0xcfd8d0, 0x07140c, 0.42));
   const lights = [
-    [0xfff0da, 2.2, [2, 3, 4]],
-    [0x39ff6a, 1.1, [0, -3, 2.5]],
-    [0x7c5cff, 3.0, [-3.5, 2, -3]],
-    [0xff4fd8, 1.6, [3.5, 1, -3]],
+    [0xffe9cf, 1.15, [2.2, 3.4, 3.6]],
+    [0x39ff6a, 1.7, [0, -3, 2.2]],
+    [0x7c5cff, 3.4, [-3.5, 2, -3]],
+    [0xff4fd8, 1.5, [3.5, 1, -3]],
   ];
   for (const [color, intensity, position] of lights) {
     const light = new THREE.DirectionalLight(color, intensity);
@@ -78,12 +114,14 @@ export function createModelLayer(stage, { url, yaw = 0, dock = null, work = null
 
   const pivot = new THREE.Group();
   scene.add(pivot);
+  const smoke = frontSmoke();
+  scene.add(smoke);
 
   // Metal parts of the model need something to reflect, or they render black.
   function attach(renderer) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.22;
     pmrem.dispose();
     pixelRatio = () => renderer.getPixelRatio();
   }
@@ -164,6 +202,7 @@ export function createModelLayer(stage, { url, yaw = 0, dock = null, work = null
   function resize(width, height) {
     camera.aspect = width / Math.max(height, 1);
     camera.updateProjectionMatrix();
+    smoke.material.uniforms.uAspect.value = camera.aspect;
     viewHeightPx = height;
     scalePoints();
     fit();
@@ -194,6 +233,7 @@ export function createModelLayer(stage, { url, yaw = 0, dock = null, work = null
     const progress = THREE.MathUtils.clamp(-rect.top / travel, 0, 1);
     let turn = progress * TURNS * Math.PI * 2;
     const goal = { x: 0, y: 0.12, k: 1 };
+    let hero = THREE.MathUtils.clamp(rect.bottom / viewport, 0, 1); // 1 on the hero, 0 once it has gone
     if (slot) {
       // Blend from centre stage to the dock while the stage's last screen scrolls away.
       const blend = THREE.MathUtils.smoothstep(viewport - rect.bottom, 0, viewport * 0.7);
@@ -201,6 +241,7 @@ export function createModelLayer(stage, { url, yaw = 0, dock = null, work = null
       goal.x = THREE.MathUtils.lerp(0, (slot.left + slot.width / 2 - window.innerWidth / 2) * unitsPerPixel, blend);
       goal.y = THREE.MathUtils.lerp(0.12, (viewport / 2 - (slot.top + slot.height * 0.47)) * unitsPerPixel, blend);
       goal.k = THREE.MathUtils.lerp(1, k, blend);
+      hero = 1 - blend;
       if (work) {
         const box = work.getBoundingClientRect();
         turn += THREE.MathUtils.clamp(-box.top / Math.max(box.height - viewport, 1), 0, 1) * Math.PI * 2;
@@ -217,7 +258,11 @@ export function createModelLayer(stage, { url, yaw = 0, dock = null, work = null
     pivot.rotation.set(-velocity * 0.07, angle + pointer.x * 0.3, 0);
     camera.position.x = -pointer.x * 0.22;
     camera.position.y = pointer.y * 0.12;
+    smoke.material.uniforms.uTime.value = reduced ? 0 : now / 1000;
+    smoke.material.uniforms.uAmount.value = 0.25 + 0.75 * hero;
     if (reveal) {
+      const half = (size.y * baseScale * place.k) / 2;
+      reveal.setBounds(place.y - half, place.y + half);
       if (armed && revealStart === null) revealStart = now;
       const seconds = reduced ? DURATION : revealStart === null ? 0 : (now - revealStart) / 1000;
       const state = reveal.set(seconds, reduced ? 0 : now / 1000, Math.abs(velocity));
