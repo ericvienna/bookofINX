@@ -9,3 +9,6 @@ sources/suspected-watch.json
 worklog.md
 q2-threat-watch.md
 uploads/
+
+# Licensed marketplace model: used locally, not redistributed from this public repo.
+public/models/container.glb

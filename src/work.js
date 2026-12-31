@@ -245,4 +245,5 @@ export function mountYard(root) {
     },
     { threshold: 0.25 },
   ).observe(scene);
+  return { root, scene, entries, slots: SLOTS, paint: PAINT, show };
 }

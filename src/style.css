@@ -1489,3 +1489,25 @@ body::after {
     transition: none;
   }
 }
+
+/* When the 3D yard is running, the CSS boxes stay only as focus targets. */
+.yard-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.yard.has-3d .yard-stack {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.yard.has-3d .yard-scene {
+  height: calc(var(--u) * 21);
+}
+
+.yard-scene.is-pointing {
+  cursor: pointer;
+}

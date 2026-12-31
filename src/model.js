@@ -28,7 +28,7 @@ function standIn() {
 // The page's Content Security Policy does not allow blob: URLs, which is how GLTFLoader
 // normally reads textures packed inside a .glb. Decode those straight from their bytes
 // instead, so the policy stays as strict as it is.
-function inlineImages(parser) {
+export function inlineImages(parser) {
   const viaUrl = parser.loadImageSource.bind(parser);
   parser.loadImageSource = (index, loader) => {
     const source = parser.json.images[index];

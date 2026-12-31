@@ -59,7 +59,8 @@ document.getElementById("stage-replay")?.addEventListener("click", () => {
   model?.replay();
 });
 
-mountYard(document.getElementById("yard"));
+const yard = mountYard(document.getElementById("yard"));
+if (yard) import("./yard3d.js").then(({ mountYard3d }) => mountYard3d(yard)).catch(() => {});
 mountWork(document.getElementById("work-rows"));
 mountRecord(document.getElementById("record-root"));
 mountChecker(document.getElementById("checker-root"));
