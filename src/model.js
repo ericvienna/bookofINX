@@ -23,6 +23,38 @@ function standIn() {
   return figure;
 }
 
+// The page's Content Security Policy does not allow blob: URLs, which is how GLTFLoader
+// normally reads textures packed inside a .glb. Decode those straight from their bytes
+// instead, so the policy stays as strict as it is.
+function inlineImages(parser) {
+  const viaUrl = parser.loadImageSource.bind(parser);
+  parser.loadImageSource = (index, loader) => {
+    const source = parser.json.images[index];
+    if (source.bufferView === undefined || typeof createImageBitmap === "undefined") {
+      return viaUrl(index, loader);
+    }
+    if (parser.sourceCache[index] === undefined) {
+      parser.sourceCache[index] = parser
+        .getDependency("bufferView", source.bufferView)
+        .then((bytes) =>
+          createImageBitmap(new Blob([bytes], { type: source.mimeType }), {
+            premultiplyAlpha: "none",
+            colorSpaceConversion: "none",
+          }),
+        )
+        .then((bitmap) => {
+          const texture = new THREE.Texture(bitmap);
+          texture.userData.mimeType = source.mimeType;
+          texture.needsUpdate = true;
+          return texture;
+        });
+      return parser.sourceCache[index];
+    }
+    return parser.sourceCache[index].then((texture) => texture.clone());
+  };
+  return { name: "INX_inline_images" };
+}
+
 export function createModelLayer(stage, { url }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 50);
@@ -79,7 +111,7 @@ export function createModelLayer(stage, { url }) {
     layer.invalidate?.();
   }
 
-  new GLTFLoader().load(
+  new GLTFLoader().register(inlineImages).load(
     url,
     (gltf) => mount(gltf.scene, gltf.animations),
     undefined,

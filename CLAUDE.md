@@ -130,7 +130,8 @@ far, large soft ones as near. About 30% are green, the rest pink to violet.
 
 Model stage: `src/model.js` loads `public/models/ronin.glb` and draws it over the flames in the same renderer and
 the same loop. Scroll position across `#stage` sets the turn. With a model layer the renderer uses antialias and
-a depth buffer.
+a depth buffer. The page's CSP has no `blob:`, so `model.js` decodes textures packed in the `.glb` straight
+from their bytes; do not add `blob:` to the policy for the model.
 
 Uniforms:
 
