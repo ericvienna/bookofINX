@@ -17,6 +17,10 @@ const canvas = document.getElementById("flames");
 const stage = document.getElementById("stage");
 const model = stage ? createModelLayer(stage, { url: "./models/ronin.glb", yaw: -Math.PI / 2 }) : null;
 if (canvas) startFlames(canvas, model);
+document.getElementById("stage-replay")?.addEventListener("click", () => {
+  window.scrollTo({ top: 0 });
+  model?.replay();
+});
 
 mountRecord(document.getElementById("record-root"));
 mountChecker(document.getElementById("checker-root"));

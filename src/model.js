@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { DURATION, createReveal } from "./reveal.js";
 
 const TURNS = 2; // full turns across the stage, so the figure ends facing front
 const FOV = 32;
@@ -84,14 +85,23 @@ export function createModelLayer(stage, { url, yaw = 0 }) {
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = 0.55;
     pmrem.dispose();
+    pixelRatio = () => renderer.getPixelRatio();
   }
 
-  const layer = { scene, camera, visible: false, invalidate: null, attach, resize, update };
+  const layer = { scene, camera, visible: false, invalidate: null, replay: null, attach, resize, update };
   const size = new THREE.Vector3();
   let figure = null;
   let mixer = null;
   let angle = 0;
   let last = 0;
+  let reveal = null;
+  let revealStart = null; // set on the first frame the figure is on screen
+  let pixelRatio = () => 1;
+  let viewHeightPx = 800;
+
+  function scalePoints() {
+    reveal?.setPixelScale((viewHeightPx * pixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2))));
+  }
 
   function fit() {
     if (!figure) return;
@@ -112,6 +122,13 @@ export function createModelLayer(stage, { url, yaw = 0 }) {
     object.rotation.y += yaw;
     figure = object;
     pivot.add(object);
+    reveal = createReveal({ height: size.y, radius: Math.max(size.x, size.z) });
+    object.traverse((node) => {
+      if (node.isMesh) reveal.apply(node);
+    });
+    pivot.add(reveal.group);
+    scene.add(reveal.stars);
+    scalePoints();
     if (clips.length) {
       mixer = new THREE.AnimationMixer(object);
       const clip = clips.find((c) => /idle|breath|stand/i.test(c.name)) || clips[0];
@@ -135,6 +152,8 @@ export function createModelLayer(stage, { url, yaw = 0 }) {
   function resize(width, height) {
     camera.aspect = width / Math.max(height, 1);
     camera.updateProjectionMatrix();
+    viewHeightPx = height;
+    scalePoints();
     fit();
   }
 
@@ -154,11 +173,21 @@ export function createModelLayer(stage, { url, yaw = 0 }) {
     last = now;
     angle = reduced ? target : angle + (target - angle) * (1 - Math.exp(-dt * 7));
     pivot.rotation.y = angle;
+    if (reveal) {
+      if (revealStart === null) revealStart = now;
+      const seconds = reduced ? DURATION : (now - revealStart) / 1000;
+      const state = reveal.set(seconds, reduced ? 0 : now / 1000);
+      camera.position.z = DISTANCE * (1.12 - 0.12 * state.push);
+    }
     const unitsPerPixel = (2 * DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / viewport;
     pivot.position.y = 0.12 + Math.max(0, viewport - rect.bottom) * unitsPerPixel;
     if (mixer && !reduced) mixer.update(dt);
   }
 
+  layer.replay = () => {
+    revealStart = null;
+    layer.invalidate?.();
+  };
   window.addEventListener("scroll", () => layer.invalidate?.(), { passive: true });
   return layer;
 }
