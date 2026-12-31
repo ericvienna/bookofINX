@@ -12,17 +12,54 @@ import { startFlames } from "./flame.js";
 import { mountRecord } from "./record.js";
 import { mountChecker } from "./checker.js";
 import { createModelLayer } from "./model.js";
-import { mountWork } from "./work.js";
+import { mountWork, mountYard } from "./work.js";
 
 const canvas = document.getElementById("flames");
 const stage = document.getElementById("stage");
-const model = stage ? createModelLayer(stage, { url: "./models/ronin.glb", yaw: -Math.PI / 2 }) : null;
+// A short loader so the reveal is watched from its first frame, not half way through.
+const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const loader = document.createElement("div");
+loader.className = "loader";
+loader.setAttribute("role", "status");
+loader.innerHTML = '<p class="loader-mark">INX #1030</p><div class="loader-bar"><span></span></div><p class="loader-note">Waking Ronin</p>';
+const loaderFill = loader.querySelector("span");
+const loaderOpened = performance.now();
+let begun = false;
+function begin() {
+  if (begun) return;
+  begun = true;
+  loaderFill.style.transform = "scaleX(1)";
+  const wait = still ? 0 : Math.max(0, 900 - (performance.now() - loaderOpened));
+  setTimeout(() => {
+    loader.classList.add("is-done");
+    document.documentElement.classList.add("is-live");
+    model?.arm();
+    setTimeout(() => loader.remove(), 900);
+  }, wait);
+}
+if (stage && canvas) {
+  document.body.append(loader);
+  setTimeout(begin, 12000); // never hold the page hostage to a slow model
+} else {
+  document.documentElement.classList.add("is-live");
+}
+const model = stage
+  ? createModelLayer(stage, {
+      url: "./models/ronin.glb",
+      yaw: -Math.PI / 2,
+      dock: document.getElementById("work-slot"),
+      work: document.getElementById("work"),
+      onProgress: (fraction) => (loaderFill.style.transform = `scaleX(${Math.min(0.96, fraction)})`),
+      onSettled: begin,
+    })
+  : null;
 if (canvas) startFlames(canvas, model);
 document.getElementById("stage-replay")?.addEventListener("click", () => {
   window.scrollTo({ top: 0 });
   model?.replay();
 });
 
+mountYard(document.getElementById("yard"));
 mountWork(document.getElementById("work-rows"));
 mountRecord(document.getElementById("record-root"));
 mountChecker(document.getElementById("checker-root"));

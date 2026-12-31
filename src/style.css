@@ -761,18 +761,62 @@ blockquote cite,
   top: var(--chrome-h);
   height: calc(100vh - var(--chrome-h));
   height: calc(100svh - var(--chrome-h));
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.15rem;
-  padding: 0 1rem 2.2rem;
-  text-align: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 1rem;
+  padding: 0 clamp(1rem, 4vw, 3.5rem) clamp(1.4rem, 4vh, 3rem);
   text-shadow: 0 0 18px #070608, 0 0 6px #070608;
 }
 
 .stage-caption p {
   margin: 0;
+}
+
+/* Each line rises out of its own mask once the figure has burned in. */
+.stage-kicker,
+.stage-name,
+.stage-cue {
+  overflow: hidden;
+}
+
+.stage-kicker > span,
+.stage-name > span,
+.stage-cue > span {
+  display: block;
+  transform: translateY(110%);
+  transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.stage-facts dl,
+.stage-replay {
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.is-live .stage-kicker > span {
+  transform: none;
+  transition-delay: 3.5s;
+}
+
+.is-live .stage-name > span {
+  transform: none;
+  transition-delay: 3.65s;
+}
+
+.is-live .stage-cue > span {
+  transform: none;
+  transition-delay: 4.1s;
+}
+
+.is-live .stage-facts dl {
+  opacity: 1;
+  transition-delay: 4.2s;
+}
+
+.is-live .stage-replay {
+  opacity: 1;
+  transition-delay: 5s;
 }
 
 .stage-kicker {
@@ -784,10 +828,46 @@ blockquote cite,
 }
 
 .stage-name {
+  padding: 0.08em 0.04em 0.12em;
+  margin-left: -0.04em;
   font-family: var(--blackletter);
-  font-size: clamp(3rem, 13vw, 5.5rem);
-  line-height: 1;
+  font-size: clamp(4.5rem, 15vw, 13rem);
+  line-height: 0.86;
   color: var(--ink);
+}
+
+.stage-facts {
+  justify-self: end;
+  display: grid;
+  justify-items: end;
+  gap: 0.7rem;
+  text-align: right;
+}
+
+.stage-facts dl {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stage-facts dl div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.8rem;
+}
+
+.stage-facts dt {
+  color: var(--ink-dim);
+}
+
+.stage-facts dd {
+  margin: 0;
+  min-width: 6.5rem;
+  color: var(--green);
 }
 
 .stage-cue {
@@ -795,6 +875,40 @@ blockquote cite,
   font-style: italic;
   font-size: 1.05rem;
   color: var(--ink-dim);
+}
+
+@media (max-width: 720px) {
+  .stage-caption {
+    grid-template-columns: 1fr;
+    align-content: end;
+    justify-items: center;
+    gap: 0.5rem;
+    text-align: center;
+  }
+
+  .stage-facts {
+    justify-self: center;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .stage-facts dl {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-kicker > span,
+  .stage-name > span,
+  .stage-cue > span {
+    transform: none;
+    transition: none;
+  }
+
+  .stage-facts dl {
+    opacity: 1;
+    transition: none;
+  }
 }
 
 /* Fine film grain over the whole page. The tile is generated noise, made for this project. */
@@ -849,6 +963,37 @@ body::after {
   background: rgb(7 6 8 / 0.9);
   border: 1px solid var(--parchment-edge);
   box-shadow: 0 18px 50px rgb(0 0 0 / 0.45);
+}
+
+.work-figure {
+  display: none;
+}
+
+/* Wide screens: the figure docks in the left column and stays while the rows scroll. */
+@media (min-width: 1100px) and (pointer: fine) {
+  .work {
+    display: grid;
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.5fr);
+    gap: 1.5rem;
+    width: min(100% - 3rem, 92rem);
+    margin: 0 auto;
+  }
+
+  .work-figure {
+    display: block;
+  }
+
+  .work-slot {
+    position: sticky;
+    top: var(--chrome-h);
+    height: calc(100vh - var(--chrome-h));
+  }
+
+  .work-inner {
+    width: auto;
+    margin: 0;
+    padding: 2.2rem 2rem 1.6rem;
+  }
 }
 
 .work h2 {
@@ -1035,5 +1180,312 @@ body::after {
 
   .term-cursor {
     animation: none;
+  }
+}
+
+/* Darkened corners so the eye stays on the figure. Sits over the canvas, under the page. */
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, transparent 38%, rgb(4 3 5 / 0.62) 100%);
+}
+
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  background: #050406;
+  transition: opacity 0.8s ease, visibility 0s 0.8s;
+}
+
+.loader.is-done {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.loader p {
+  margin: 0;
+}
+
+.loader-mark {
+  font-family: var(--blackletter);
+  font-size: 2.6rem;
+  color: var(--ink);
+}
+
+.loader-bar {
+  width: min(60vw, 16rem);
+  height: 1px;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.loader-bar span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  transform: scaleX(0.04);
+  transform-origin: left;
+  transition: transform 0.4s ease;
+}
+
+.loader-note {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader {
+    transition: none;
+  }
+}
+
+/* The Yard: record entries as a stack of shipping containers, built from plain boxes in 3D. */
+.yard {
+  container-type: inline-size;
+  margin: 0 0 2.4rem;
+}
+
+.yard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1.2rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.yard-note {
+  max-width: 36rem;
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--ink-dim);
+}
+
+.yard-scene {
+  --u: clamp(11px, 4.5cqw, 30px);
+  --tx: 0;
+  --ty: 0;
+  position: relative;
+  height: calc(var(--u) * 19);
+  perspective: 1500px;
+  perspective-origin: 50% 40%;
+}
+
+/* a soft light under the cursor, as on a lit wall */
+.yard-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(calc(var(--u) * 12) circle at var(--mx, 50%) var(--my, 40%), rgb(255 255 255 / 0.22), transparent 65%);
+  mix-blend-mode: soft-light;
+}
+
+.yard-stack {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(-19deg - var(--ty) * 5deg)) rotateY(calc(-33deg + var(--tx) * 9deg));
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cbox {
+  --lift: 0;
+  --w: calc(var(--u) * 10);
+  --h: calc(var(--u) * 4.2);
+  --d: calc(var(--u) * 4);
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform: translate3d(calc(var(--cx) * var(--u)), calc(var(--cy) * var(--u) - 60 * var(--u)), calc(var(--cz) * var(--u)));
+  opacity: 0;
+  cursor: pointer;
+  outline: none;
+  transition:
+    transform 1s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--order) * 0.12s),
+    opacity 0.3s ease calc(var(--order) * 0.12s),
+    filter 0.5s ease;
+}
+
+.yard.is-in .cbox {
+  transform: translate3d(
+    calc(var(--cx) * var(--u)),
+    calc(var(--cy) * var(--u) - var(--lift) * 0.5 * var(--u)),
+    calc(var(--cz) * var(--u) + var(--lift) * 2.2 * var(--u))
+  );
+  opacity: 1;
+}
+
+.yard.is-in .cbox:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  transition-delay: 0s;
+}
+
+.cbox:focus-visible {
+  --lift: 1;
+}
+
+@media (hover: hover) {
+  .cbox:hover {
+    --lift: 1;
+  }
+
+  .yard-stack:has(.cbox:hover) .cbox:not(:hover) {
+    filter: brightness(0.5);
+  }
+}
+
+.cbox[aria-pressed="true"] {
+  --lift: 0.55;
+}
+
+.yard-stack:has(.cbox:focus-visible) .cbox:not(:focus-visible) {
+  filter: brightness(0.5);
+}
+
+.cbox-face {
+  position: absolute;
+  backface-visibility: hidden;
+  background-color: var(--paint);
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.12) rgb(0 0 0 / 0.45);
+}
+
+.cbox-side {
+  left: calc(var(--w) / -2);
+  top: calc(var(--h) / -2);
+  width: var(--w);
+  height: var(--h);
+  transform: translateZ(calc(var(--d) / 2));
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  gap: 0 calc(var(--u) * 0.5);
+  padding: calc(var(--u) * 0.45) calc(var(--u) * 0.6);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.1), transparent 30%, rgb(0 0 0 / 0.28)),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.2) 0 calc(var(--u) * 0.1), transparent calc(var(--u) * 0.1) calc(var(--u) * 0.48));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: rgb(255 255 255 / 0.92);
+}
+
+.cbox-end {
+  left: calc(var(--d) / -2);
+  top: calc(var(--h) / -2);
+  width: var(--d);
+  height: var(--h);
+  transform: rotateY(90deg) translateZ(calc(var(--w) / 2));
+  display: grid;
+  place-items: center;
+  background-image:
+    linear-gradient(rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.55)),
+    linear-gradient(90deg, transparent 49%, rgb(0 0 0 / 0.6) 49% 51%, transparent 51%),
+    repeating-linear-gradient(90deg, transparent 0 22%, rgb(255 255 255 / 0.16) 22% 25%, transparent 25% 50%);
+}
+
+.cbox-top {
+  left: calc(var(--w) / -2);
+  top: calc(var(--d) / -2);
+  width: var(--w);
+  height: var(--d);
+  transform: rotateX(90deg) translateZ(calc(var(--h) / 2));
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05)),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.16) 0 calc(var(--u) * 0.1), transparent calc(var(--u) * 0.1) calc(var(--u) * 0.48));
+}
+
+.cbox-id {
+  font-size: calc(var(--u) * 1.5);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.cbox-title {
+  justify-self: end;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: calc(var(--u) * 0.52);
+  letter-spacing: 0.12em;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.cbox-stamp {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: calc(var(--u) * 0.08) calc(var(--u) * 0.3);
+  font-size: calc(var(--u) * 0.5);
+  letter-spacing: 0.2em;
+  border: calc(var(--u) * 0.06) dashed rgb(255 255 255 / 0.6);
+}
+
+.cbox-end-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: calc(var(--u) * 0.42);
+  letter-spacing: 0.1em;
+  color: rgb(255 255 255 / 0.75);
+}
+
+/* drafts sit duller; the sealed container carries the light */
+.cbox.is-open .cbox-face {
+  filter: saturate(0.55) brightness(0.72);
+}
+
+.cbox.is-sealed .cbox-stamp {
+  color: #06140b;
+  background: var(--green);
+  border-style: solid;
+  border-color: var(--green);
+}
+
+.cbox.is-sealed .cbox-side {
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 0.12) rgb(0 0 0 / 0.45),
+    0 0 calc(var(--u) * 1.6) rgb(57 255 106 / 0.45);
+}
+
+.cbox:is(:hover, :focus-visible, [aria-pressed="true"]) .cbox-side {
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 0.1) #fff,
+    0 0 calc(var(--u) * 1.2) rgb(255 255 255 / 0.2);
+}
+
+.yard-shadow {
+  position: absolute;
+  left: calc(var(--u) * -13);
+  top: calc(var(--u) * -6);
+  width: calc(var(--u) * 26);
+  height: calc(var(--u) * 12);
+  transform: translateY(calc(var(--u) * 6.5)) rotateX(90deg);
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.75), transparent);
+  pointer-events: none;
+}
+
+.yard-manifest {
+  margin-top: 0.4rem;
+}
+
+.yard-manifest .term-screen {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cbox,
+  .yard-stack {
+    transition: none;
   }
 }

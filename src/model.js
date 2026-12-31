@@ -57,7 +57,7 @@ function inlineImages(parser) {
   return { name: "INX_inline_images" };
 }
 
-export function createModelLayer(stage, { url, yaw = 0 }) {
+export function createModelLayer(stage, { url, yaw = 0, dock = null, work = null, onProgress = null, onSettled = null }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 50);
   camera.position.set(0, 0, DISTANCE);
@@ -95,7 +95,13 @@ export function createModelLayer(stage, { url, yaw = 0 }) {
   let angle = 0;
   let last = 0;
   let reveal = null;
-  let revealStart = null; // set on the first frame the figure is on screen
+  let revealStart = null; // set on the first frame after the page lets the show begin
+  let armed = false;
+  let baseScale = 1;
+  let scrollPrev = window.scrollY;
+  let velocity = 0; // smoothed scroll speed, signed, about -1..1
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  const place = { x: 0, y: 0.12, k: 1 }; // where the figure sits now: centre stage or the dock
   let pixelRatio = () => 1;
   let viewHeightPx = 800;
 
@@ -107,8 +113,8 @@ export function createModelLayer(stage, { url, yaw = 0 }) {
     if (!figure) return;
     const viewHeight = 2 * DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const viewWidth = viewHeight * camera.aspect;
-    const scale = Math.min(HEIGHT / size.y, (viewWidth * 0.86) / Math.max(size.x, size.z));
-    pivot.scale.setScalar(scale);
+    baseScale = Math.min(HEIGHT / size.y, (viewWidth * 0.86) / Math.max(size.x, size.z));
+    pivot.scale.setScalar(baseScale * place.k);
   }
 
   function mount(object, clips = []) {
@@ -136,16 +142,22 @@ export function createModelLayer(stage, { url, yaw = 0 }) {
     }
     fit();
     stage.classList.add("is-ready");
+    onSettled?.(true);
     layer.invalidate?.();
   }
 
   new GLTFLoader().register(inlineImages).load(
     url,
     (gltf) => mount(gltf.scene, gltf.animations),
-    undefined,
+    (event) => {
+      if (event.lengthComputable && event.total > 0) onProgress?.(event.loaded / event.total);
+    },
     () => {
       if (import.meta.env.DEV) mount(standIn());
-      else stage.hidden = true; // no model published: fall back to the plain book
+      else {
+        stage.hidden = true; // no model published: fall back to the plain book
+        onSettled?.(false);
+      }
     },
   );
 
@@ -157,33 +169,78 @@ export function createModelLayer(stage, { url, yaw = 0 }) {
     fit();
   }
 
-  // Called once per drawn frame. Scroll position sets the turn; the figure leaves with the stage.
+  // Called once per drawn frame. Scroll sets the turn. On wide screens the figure then moves to
+  // a dock beside The Work and stays there; on phones it leaves with the stage.
   function update(now, reduced) {
     const rect = stage.getBoundingClientRect();
     const viewport = window.innerHeight;
-    layer.visible = Boolean(figure) && !stage.hidden && rect.bottom > 0;
-    if (!layer.visible) {
-      last = now;
-      return;
-    }
-    const travel = Math.max(rect.height - viewport, 1);
-    const progress = THREE.MathUtils.clamp(-rect.top / travel, 0, 1);
-    const target = progress * TURNS * Math.PI * 2;
+    const slot = dock && dock.offsetParent !== null ? dock.getBoundingClientRect() : null;
+    const onStage = !stage.hidden && rect.bottom > 0;
+    const onDock = Boolean(slot) && slot.bottom > 0 && slot.top < viewport;
+    layer.visible = Boolean(figure) && !stage.hidden && (onStage || onDock);
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    angle = reduced ? target : angle + (target - angle) * (1 - Math.exp(-dt * 7));
-    pivot.rotation.y = angle;
+    const scrollNow = window.scrollY;
+    const speed = dt > 0 ? THREE.MathUtils.clamp((scrollNow - scrollPrev) / dt / 2600, -1, 1) : 0;
+    scrollPrev = scrollNow;
+    if (!layer.visible) return;
+    const ease = (rate) => (reduced ? 1 : 1 - Math.exp(-dt * rate));
+    velocity = reduced ? 0 : velocity + (speed - velocity) * ease(6);
+    pointer.x += (pointer.tx - pointer.x) * ease(4);
+    pointer.y += (pointer.ty - pointer.y) * ease(4);
+
+    const unitsPerPixel = (2 * DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / viewport;
+    const travel = Math.max(rect.height - viewport, 1);
+    const progress = THREE.MathUtils.clamp(-rect.top / travel, 0, 1);
+    let turn = progress * TURNS * Math.PI * 2;
+    const goal = { x: 0, y: 0.12, k: 1 };
+    if (slot) {
+      // Blend from centre stage to the dock while the stage's last screen scrolls away.
+      const blend = THREE.MathUtils.smoothstep(viewport - rect.bottom, 0, viewport * 0.7);
+      const k = THREE.MathUtils.clamp((slot.height * 0.62 * unitsPerPixel) / HEIGHT, 0.35, 0.8);
+      goal.x = THREE.MathUtils.lerp(0, (slot.left + slot.width / 2 - window.innerWidth / 2) * unitsPerPixel, blend);
+      goal.y = THREE.MathUtils.lerp(0.12, (viewport / 2 - (slot.top + slot.height * 0.47)) * unitsPerPixel, blend);
+      goal.k = THREE.MathUtils.lerp(1, k, blend);
+      if (work) {
+        const box = work.getBoundingClientRect();
+        turn += THREE.MathUtils.clamp(-box.top / Math.max(box.height - viewport, 1), 0, 1) * Math.PI * 2;
+      }
+    } else {
+      goal.y += Math.max(0, viewport - rect.bottom) * unitsPerPixel;
+    }
+    place.x += (goal.x - place.x) * ease(9);
+    place.y += (goal.y - place.y) * ease(slot ? 9 : 60);
+    place.k += (goal.k - place.k) * ease(9);
+    angle += (turn - angle) * ease(7);
+    pivot.position.set(place.x, place.y, 0);
+    pivot.scale.setScalar(baseScale * place.k);
+    pivot.rotation.set(-velocity * 0.07, angle + pointer.x * 0.3, 0);
+    camera.position.x = -pointer.x * 0.22;
+    camera.position.y = pointer.y * 0.12;
     if (reveal) {
-      if (revealStart === null) revealStart = now;
-      const seconds = reduced ? DURATION : (now - revealStart) / 1000;
-      const state = reveal.set(seconds, reduced ? 0 : now / 1000);
+      if (armed && revealStart === null) revealStart = now;
+      const seconds = reduced ? DURATION : revealStart === null ? 0 : (now - revealStart) / 1000;
+      const state = reveal.set(seconds, reduced ? 0 : now / 1000, Math.abs(velocity));
       camera.position.z = DISTANCE * (1.12 - 0.12 * state.push);
     }
-    const unitsPerPixel = (2 * DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / viewport;
-    pivot.position.y = 0.12 + Math.max(0, viewport - rect.bottom) * unitsPerPixel;
     if (mixer && !reduced) mixer.update(dt);
   }
 
+  // The page calls this when its loader has cleared, so the reveal is seen from the start.
+  layer.arm = () => {
+    armed = true;
+    layer.invalidate?.();
+  };
+  if (window.matchMedia("(pointer: fine)").matches) {
+    window.addEventListener(
+      "pointermove",
+      (event) => {
+        pointer.tx = (event.clientX / window.innerWidth) * 2 - 1;
+        pointer.ty = (event.clientY / window.innerHeight) * 2 - 1;
+      },
+      { passive: true },
+    );
+  }
   layer.replay = () => {
     revealStart = null;
     layer.invalidate?.();

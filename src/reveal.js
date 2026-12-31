@@ -197,15 +197,15 @@ export function createReveal({ height, radius }) {
   }
 
   // seconds: time since the reveal began. clock: running time for flicker and twinkle.
-  function set(seconds, clock) {
+  function set(seconds, clock, surge = 0) {
     const s = sample(seconds);
     dissolve.uReveal.value = s.reveal;
     for (const material of flames) {
-      material.uniforms.uPower.value = s.flame;
+      material.uniforms.uPower.value = s.flame + surge * 0.9;
       material.uniforms.uTime.value = clock;
     }
     sparkle.uniforms.uTime.value = clock;
-    sparkle.uniforms.uPower.value = 0.35 + 0.65 * smooth(seconds / 1.2);
+    sparkle.uniforms.uPower.value = 0.35 + 0.65 * smooth(seconds / 1.2) + surge * 0.8;
     return s;
   }
 

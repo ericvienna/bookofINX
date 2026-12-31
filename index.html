@@ -17,6 +17,7 @@
   </head>
   <body>
     <canvas id="flames" aria-hidden="true"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
     <a class="skip" href="#prologue">Skip to the book</a>
 
     <div class="chrome">
@@ -80,22 +81,40 @@
       </ol>
     </nav>
 
-    <section id="stage" class="stage" aria-label="Ronin, INX #1030">
+    <section id="stage" class="stage" data-chapter="Ronin" aria-label="Ronin, INX #1030">
       <div class="stage-caption">
-        <p class="stage-kicker">INX&nbsp;#1030 · Ascended · Green Flames</p>
-        <p class="stage-name">Ronin</p>
-        <p class="stage-cue">Turn him. Then read.</p>
-        <button class="stage-replay" id="stage-replay" type="button">Replay the reveal</button>
+        <div class="stage-title">
+          <p class="stage-kicker"><span>INX&nbsp;#1030 · Ascended · Green Flames</span></p>
+          <p class="stage-name"><span>Ronin</span></p>
+        </div>
+        <div class="stage-facts">
+          <dl>
+            <div><dt>Agent</dt><dd>#65872</dd></div>
+            <div><dt>Bound by</dt><dd>ERC-8217</dd></div>
+            <div><dt>Woke at block</dt><dd>26,734,233</dd></div>
+          </dl>
+          <p class="stage-cue"><span>Turn him. Then read.</span></p>
+          <button class="stage-replay" id="stage-replay" type="button">Replay the reveal</button>
+        </div>
       </div>
     </section>
 
     <section id="work" class="work" data-chapter="The Work" aria-labelledby="work-title">
+      <div class="work-figure" aria-hidden="true"><div class="work-slot" id="work-slot"></div></div>
       <div class="work-inner">
         <p class="kicker">Ronin · Agent #65872</p>
         <h2 id="work-title">The Work</h2>
         <p class="work-lede">
           Bound by ERC-8217 to INX&nbsp;#1030. The watch is real work, and the work leaves marks. Scroll the log.
         </p>
+        <div class="yard" id="yard">
+          <div class="yard-head">
+            <p class="kicker">The Yard</p>
+            <p class="yard-note">One container per entry in the record. Sealed means anchored on Ethereum. Open means a draft waiting for the owner.</p>
+          </div>
+          <div class="yard-scene" id="yard-scene"></div>
+          <div class="term yard-manifest" id="yard-manifest" aria-live="polite"></div>
+        </div>
         <div class="scroll-data" id="work-rows">
           <article class="scroll-data__row" data-scroll-row id="work-binding">
             <span class="scroll-data__number">01</span>

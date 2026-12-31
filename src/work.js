@@ -127,3 +127,122 @@ export function mountWork(root) {
   draw();
   mountScrollData(root);
 }
+
+// ---- The Yard: the record as a stack of shipping containers ----------------------------------
+// Slots are [column, row] from the ground up, with a little drift so it reads as a real stack.
+const SLOTS = [
+  [-1, 0, 0, 0], [1, 0, 0.2, 0], [-1, 1, 0.9, -0.3], [1, 1, 0.5, 0.2], [-1, 2, -0.4, 0.1], [1, 2, 1.1, -0.4],
+];
+const PAINT = ["#178f47", "#8a3b24", "#4b3a8f", "#9a8f73", "#34464f", "#8a2f6b"];
+
+function face(kind, children = []) {
+  const node = document.createElement("span");
+  node.className = `cbox-face cbox-${kind}`;
+  node.append(...children);
+  return node;
+}
+
+function text(tag, className, value) {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = value;
+  return node;
+}
+
+export function mountYard(root) {
+  if (!root) return;
+  const scene = root.querySelector("#yard-scene");
+  const manifest = root.querySelector("#yard-manifest");
+  const stack = document.createElement("div");
+  stack.className = "yard-stack";
+  const entries = record.entries.slice(0, SLOTS.length);
+  const wake = record.character.wake;
+  const boxes = [];
+
+  function show(index) {
+    const entry = entries[index];
+    boxes.forEach((box, i) => box.setAttribute("aria-pressed", String(i === index)));
+    const sealed = entry.status === "anchored";
+    const lines = [
+      ["cmd", `manifest ${entry.id}`],
+      ["out", `${pad("cargo", 9)}${entry.title.replace(/ INTERNAL$/, "")}`],
+      [sealed ? "ok" : "out", `${pad("seal", 9)}${sealed ? "ANCHORED ON-CHAIN" : "OPEN · draft awaiting the owner"}`],
+      ["out", `${pad("logged", 9)}${entry.date}`],
+      ["dim", `${pad("sha256", 9)}${entry.sha256}`],
+    ];
+    if (sealed && entry.id === "001") {
+      lines.push(["ok", `${pad("block", 9)}${wake.block.toLocaleString("en-US")}`]);
+      lines.push(["dim", `${pad("tx", 9)}${wake.tx}`]);
+    }
+    lines.push(["dim", entry.internal ? "contents are internal and not published here." : entry.summary]);
+    const screen = document.createElement("pre");
+    screen.className = "term-screen";
+    for (const [kind, value] of lines) {
+      screen.append(text("span", `term-line term-${kind}`, kind === "cmd" ? `$ ${value}` : value), "\n");
+    }
+    manifest.replaceChildren(screen);
+  }
+
+  entries.forEach((entry, index) => {
+    const [column, row, driftX, driftZ] = SLOTS[index];
+    const sealed = entry.status === "anchored";
+    const box = document.createElement("div");
+    box.className = `cbox ${sealed ? "is-sealed" : "is-open"}`;
+    box.tabIndex = 0;
+    box.setAttribute("role", "button");
+    box.setAttribute("aria-pressed", "false");
+    box.setAttribute("aria-label", `Entry ${entry.id}, ${entry.title.replace(/ INTERNAL$/, "")}, ${sealed ? "anchored on-chain" : "draft"}`);
+    box.style.setProperty("--cx", String(column * 5.15 + driftX));
+    box.style.setProperty("--cy", String((1 - row) * 4.3));
+    box.style.setProperty("--cz", String(driftZ));
+    box.style.setProperty("--paint", PAINT[index % PAINT.length]);
+    box.style.setProperty("--order", String(index));
+    box.append(
+      face("side", [
+        text("span", "cbox-id", `#${entry.id}`),
+        text("span", "cbox-title", entry.title.replace(/ INTERNAL$/, "").replace(/^Q\d+ /, "")),
+        text("span", "cbox-stamp", sealed ? "SEALED" : "DRAFT"),
+      ]),
+      face("end", [text("span", "cbox-end-text", sealed ? `BLK ${wake.block}` : "OPEN")]),
+      face("top"),
+    );
+    box.addEventListener("click", () => show(index));
+    box.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      show(index);
+    });
+    boxes.push(box);
+    stack.append(box);
+  });
+  const shadow = document.createElement("span");
+  shadow.className = "yard-shadow";
+  stack.append(shadow);
+  scene.append(stack);
+  show(0);
+
+  // The stack leans a little toward the pointer, and a soft light follows it.
+  if (window.matchMedia("(pointer: fine)").matches) {
+    scene.addEventListener("pointermove", (event) => {
+      const box = scene.getBoundingClientRect();
+      const x = (event.clientX - box.left) / box.width;
+      const y = (event.clientY - box.top) / box.height;
+      scene.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
+      scene.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+      scene.style.setProperty("--tx", (x - 0.5).toFixed(3));
+      scene.style.setProperty("--ty", (y - 0.5).toFixed(3));
+    });
+    scene.addEventListener("pointerleave", () => {
+      scene.style.setProperty("--tx", "0");
+      scene.style.setProperty("--ty", "0");
+    });
+  }
+  new IntersectionObserver(
+    (seen, observer) => {
+      if (!seen.some((item) => item.isIntersecting)) return;
+      root.classList.add("is-in");
+      observer.disconnect();
+    },
+    { threshold: 0.25 },
+  ).observe(scene);
+}
