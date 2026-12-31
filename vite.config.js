@@ -62,9 +62,21 @@ function sriPlugin() {
   };
 }
 
+// The dev server injects stylesheets as inline <style> tags, which the page's CSP blocks.
+// Allow them while developing only; the built page keeps the strict policy.
+function devStylesPlugin() {
+  return {
+    name: "dev-inline-styles",
+    apply: "serve",
+    transformIndexHtml(html) {
+      return html.replace("style-src 'self';", "style-src 'self' 'unsafe-inline';");
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [suspectedPlugin(), sriPlugin()],
+  plugins: [suspectedPlugin(), sriPlugin(), devStylesPlugin()],
   define: {
     __SHOW_SUSPECTED__: JSON.stringify(showSuspected),
   },
