@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const TURNS = 2; // full turns across the stage, so the figure ends facing front
 const FOV = 32;
 const DISTANCE = 7.2;
-const HEIGHT = 2.35; // target figure height in world units
+const HEIGHT = 2.6; // target figure height in world units
 
 // Dev-only stand-in so the stage can be checked before the real model is in public/models/.
 function standIn() {
@@ -55,31 +56,6 @@ function inlineImages(parser) {
   return { name: "INX_inline_images" };
 }
 
-// A glowing ring that floats over the head. Built here because the generated mesh lost it.
-// Sizes are in fractions of the figure's height.
-function halo(height) {
-  const ring = new THREE.Group();
-  const radius = height * 0.2;
-  const layers = [
-    [0.006, 0xeafff0, 1],
-    [0.02, 0x39ff6a, 0.3],
-    [0.05, 0x39ff6a, 0.1],
-  ];
-  for (const [tube, color, opacity] of layers) {
-    const material = new THREE.MeshBasicMaterial({
-      color,
-      opacity,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      toneMapped: false,
-    });
-    ring.add(new THREE.Mesh(new THREE.TorusGeometry(radius, height * tube, 16, 96), material));
-  }
-  ring.rotation.x = Math.PI / 2 - 0.16;
-  return ring;
-}
-
 export function createModelLayer(stage, { url, yaw = 0 }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 50);
@@ -102,12 +78,18 @@ export function createModelLayer(stage, { url, yaw = 0 }) {
   const pivot = new THREE.Group();
   scene.add(pivot);
 
-  const layer = { scene, camera, visible: false, invalidate: null, resize, update };
+  // Metal parts of the model need something to reflect, or they render black.
+  function attach(renderer) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.55;
+    pmrem.dispose();
+  }
+
+  const layer = { scene, camera, visible: false, invalidate: null, attach, resize, update };
   const size = new THREE.Vector3();
   let figure = null;
   let mixer = null;
-  let ring = null;
-  let ringY = 0;
   let angle = 0;
   let last = 0;
 
@@ -130,10 +112,6 @@ export function createModelLayer(stage, { url, yaw = 0 }) {
     object.rotation.y += yaw;
     figure = object;
     pivot.add(object);
-    ring = halo(size.y);
-    ringY = size.y * 0.54;
-    ring.position.y = ringY;
-    pivot.add(ring);
     if (clips.length) {
       mixer = new THREE.AnimationMixer(object);
       const clip = clips.find((c) => /idle|breath|stand/i.test(c.name)) || clips[0];
@@ -179,11 +157,6 @@ export function createModelLayer(stage, { url, yaw = 0 }) {
     const unitsPerPixel = (2 * DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / viewport;
     pivot.position.y = 0.12 + Math.max(0, viewport - rect.bottom) * unitsPerPixel;
     if (mixer && !reduced) mixer.update(dt);
-    if (ring && !reduced) {
-      const seconds = now / 1000;
-      ring.position.y = ringY + Math.sin(seconds * 1.1) * size.y * 0.008;
-      ring.children[1].material.opacity = 0.26 + Math.sin(seconds * 1.7) * 0.07;
-    }
   }
 
   window.addEventListener("scroll", () => layer.invalidate?.(), { passive: true });

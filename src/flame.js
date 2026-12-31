@@ -158,6 +158,7 @@ export function startFlames(canvas, layer = null) {
     stencil: false,
     depth: Boolean(layer),
   });
+  layer?.attach?.(renderer);
 
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
