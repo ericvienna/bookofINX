@@ -4,7 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 const TURNS = 2; // full turns across the stage, so the figure ends facing front
 const FOV = 32;
 const DISTANCE = 7.2;
-const HEIGHT = 2.6; // target figure height in world units
+const HEIGHT = 2.35; // target figure height in world units
 
 // Dev-only stand-in so the stage can be checked before the real model is in public/models/.
 function standIn() {
@@ -55,16 +55,41 @@ function inlineImages(parser) {
   return { name: "INX_inline_images" };
 }
 
-export function createModelLayer(stage, { url }) {
+// A glowing ring that floats over the head. Built here because the generated mesh lost it.
+// Sizes are in fractions of the figure's height.
+function halo(height) {
+  const ring = new THREE.Group();
+  const radius = height * 0.2;
+  const layers = [
+    [0.006, 0xeafff0, 1],
+    [0.02, 0x39ff6a, 0.3],
+    [0.05, 0x39ff6a, 0.1],
+  ];
+  for (const [tube, color, opacity] of layers) {
+    const material = new THREE.MeshBasicMaterial({
+      color,
+      opacity,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    ring.add(new THREE.Mesh(new THREE.TorusGeometry(radius, height * tube, 16, 96), material));
+  }
+  ring.rotation.x = Math.PI / 2 - 0.16;
+  return ring;
+}
+
+export function createModelLayer(stage, { url, yaw = 0 }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 50);
   camera.position.set(0, 0, DISTANCE);
 
   // Green Flames from below, violet and pink embers behind, one warm key so the face reads.
-  scene.add(new THREE.HemisphereLight(0xc8ffd6, 0x150b1f, 0.9));
+  scene.add(new THREE.HemisphereLight(0xfff4ea, 0x16301f, 1.3));
   const lights = [
     [0xfff0da, 2.2, [2, 3, 4]],
-    [0x39ff6a, 2.6, [0, -3, 2.5]],
+    [0x39ff6a, 1.1, [0, -3, 2.5]],
     [0x7c5cff, 3.0, [-3.5, 2, -3]],
     [0xff4fd8, 1.6, [3.5, 1, -3]],
   ];
@@ -81,6 +106,8 @@ export function createModelLayer(stage, { url }) {
   const size = new THREE.Vector3();
   let figure = null;
   let mixer = null;
+  let ring = null;
+  let ringY = 0;
   let angle = 0;
   let last = 0;
 
@@ -99,8 +126,14 @@ export function createModelLayer(stage, { url }) {
     const box = new THREE.Box3().setFromObject(object, true);
     box.getSize(size);
     object.position.sub(box.getCenter(new THREE.Vector3()));
+    object.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    object.rotation.y += yaw;
     figure = object;
     pivot.add(object);
+    ring = halo(size.y);
+    ringY = size.y * 0.54;
+    ring.position.y = ringY;
+    pivot.add(ring);
     if (clips.length) {
       mixer = new THREE.AnimationMixer(object);
       const clip = clips.find((c) => /idle|breath|stand/i.test(c.name)) || clips[0];
@@ -146,6 +179,11 @@ export function createModelLayer(stage, { url }) {
     const unitsPerPixel = (2 * DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / viewport;
     pivot.position.y = 0.12 + Math.max(0, viewport - rect.bottom) * unitsPerPixel;
     if (mixer && !reduced) mixer.update(dt);
+    if (ring && !reduced) {
+      const seconds = now / 1000;
+      ring.position.y = ringY + Math.sin(seconds * 1.1) * size.y * 0.008;
+      ring.children[1].material.opacity = 0.26 + Math.sin(seconds * 1.7) * 0.07;
+    }
   }
 
   window.addEventListener("scroll", () => layer.invalidate?.(), { passive: true });
